@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "苏联·上",
+    "order": 109,
+    "image": "soviet_up.png",
+    "content": {
+        "x": 0.0498,
+        "y": 0.333,
+        "w": 0.8962,
+        "h": 0.5645
+    },
+    "popOrigin": 4
+}

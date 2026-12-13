@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "英国·下",
+    "order": 102,
+    "image": "britain_down.png",
+    "content": {
+        "x": 0.0497,
+        "y": 0.0849,
+        "w": 0.8943,
+        "h": 0.5608
+    },
+    "popOrigin": 0
+}

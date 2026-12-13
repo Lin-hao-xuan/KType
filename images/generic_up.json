@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "通用·上",
+    "order": 111,
+    "image": "generic_up.png",
+    "content": {
+        "x": 0.0499,
+        "y": 0.4362,
+        "w": 0.8981,
+        "h": 0.4699
+    },
+    "popOrigin": 3
+}

@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "通用·下",
+    "order": 110,
+    "image": "generic_down.png",
+    "content": {
+        "x": 0.0519,
+        "y": 0.0797,
+        "w": 0.8963,
+        "h": 0.4718
+    },
+    "popOrigin": 1
+}

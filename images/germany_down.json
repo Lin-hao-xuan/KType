@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "德国·下",
+    "order": 100,
+    "image": "germany_down.png",
+    "content": {
+        "x": 0.0498,
+        "y": 0.0894,
+        "w": 0.8962,
+        "h": 0.559
+    },
+    "popOrigin": 0
+}

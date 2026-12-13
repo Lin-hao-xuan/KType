@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "通用·上（镜像）",
+    "order": 113,
+    "image": "generic_up_mirror.png",
+    "content": {
+        "x": 0.052,
+        "y": 0.4362,
+        "w": 0.8981,
+        "h": 0.4699
+    },
+    "popOrigin": 4
+}

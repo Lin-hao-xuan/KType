@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "美国·下",
+    "order": 106,
+    "image": "america_down.png",
+    "content": {
+        "x": 0.0518,
+        "y": 0.0858,
+        "w": 0.8943,
+        "h": 0.5672
+    },
+    "popOrigin": 0
+}

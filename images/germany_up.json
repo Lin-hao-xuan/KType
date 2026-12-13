@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "德国·上",
+    "order": 101,
+    "image": "germany_up.png",
+    "content": {
+        "x": 0.0499,
+        "y": 0.3346,
+        "w": 0.8981,
+        "h": 0.559
+    },
+    "popOrigin": 4
+}

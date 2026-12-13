@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "日本·下",
+    "order": 104,
+    "image": "japan_down.png",
+    "content": {
+        "x": 0.0538,
+        "y": 0.0849,
+        "w": 0.8925,
+        "h": 0.5608
+    },
+    "popOrigin": 0
+}

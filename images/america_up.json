@@ -1,0 +1,14 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "美国·上",
+    "order": 107,
+    "image": "america_up.png",
+    "content": {
+        "x": 0.0518,
+        "y": 0.3187,
+        "w": 0.8943,
+        "h": 0.5299
+    },
+    "popOrigin": 4
+}

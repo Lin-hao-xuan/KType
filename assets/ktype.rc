@@ -1,0 +1,27 @@
+// 只负责给 exe 挂图标和版本信息：资源管理器、任务栏、Alt+Tab 都拿这一份
+IDI_ICON1 ICON "ktype.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404b0"
+        BEGIN
+            VALUE "CompanyName", "KType"
+            VALUE "FileDescription", "KType - KARDS emote GIF maker"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "KType"
+            VALUE "OriginalFilename", "KType.exe"
+            VALUE "ProductName", "KType"
+            VALUE "ProductVersion", "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END
