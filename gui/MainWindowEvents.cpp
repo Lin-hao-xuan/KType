@@ -1,6 +1,7 @@
 #include "GuiCommon.h"
 #include "MainWindow.h"
 
+#include <QAbstractSpinBox>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -10,25 +11,41 @@
 // eventFilter：数值框没焦点时不吃滚轮、编辑渲染区时的方向键/回车/Esc、空格与 ← → 的控制、
 // 没有选中文字时 Ctrl+C 复制当前 GIF。
 
-// 焦点控件里有没有“选中的文字”。沿父链找第一个能装文字的控件按类型问它：
-// 数值框内部是 QLineEdit（点进去会全选，所以那会儿也算文字），可编辑下拉同理。
-static bool hasSelectedInputText(const QWidget* focus, const QWidget* mainWindow)
+// 焦点控件里“选中的文字”归谁：沿父链找第一个能装文字的控件，有选中就把它交出来，没有就返回空。
+// 数值框（QSpinBox / QDoubleSpinBox）的文字在内部那个 QLineEdit 里，而焦点停的是数值框本身
+// （行编辑把焦点代理给了它），所以必须单独问一句，否则选中了也当没选中。
+static QWidget* selectedTextOwner(const QWidget* focus, const QWidget* mainWindow)
 {
-    for (const QWidget* w = focus; w; w = w->parentWidget()) {
+    for (QWidget* w = const_cast<QWidget*>(focus); w; w = w->parentWidget()) {
         if (w->window() != mainWindow)
-            return false;  // 弹窗、对话框里的输入不归主窗口管
-        if (const auto* line = qobject_cast<const QLineEdit*>(w))
-            return line->hasSelectedText();
-        if (const auto* plain = qobject_cast<const QPlainTextEdit*>(w))
-            return plain->textCursor().hasSelection();
-        if (const auto* rich = qobject_cast<const QTextEdit*>(w))
-            return rich->textCursor().hasSelection();
-        if (const auto* combo = qobject_cast<const QComboBox*>(w)) {
-            const QLineEdit* edit = combo->lineEdit();
-            return edit && edit->hasSelectedText();
+            return nullptr;  // 弹窗、对话框里的输入不归主窗口管
+        if (auto* line = qobject_cast<QLineEdit*>(w))
+            return line->hasSelectedText() ? line : nullptr;
+        if (auto* plain = qobject_cast<QPlainTextEdit*>(w))
+            return plain->textCursor().hasSelection() ? plain : nullptr;
+        if (auto* rich = qobject_cast<QTextEdit*>(w))
+            return rich->textCursor().hasSelection() ? rich : nullptr;
+        if (auto* spin = qobject_cast<QAbstractSpinBox*>(w)) {
+            auto* edit = spin->findChild<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
+            return edit && edit->hasSelectedText() ? edit : nullptr;
+        }
+        if (auto* combo = qobject_cast<QComboBox*>(w)) {
+            QLineEdit* edit = combo->lineEdit();
+            return edit && edit->hasSelectedText() ? edit : nullptr;
         }
     }
-    return false;
+    return nullptr;
+}
+
+// 让选中的那段文字真的进剪贴板。数值框自己不会替内部行编辑转发复制，所以这里直接替它做。
+static void copySelectedText(QWidget* owner)
+{
+    if (auto* line = qobject_cast<QLineEdit*>(owner))
+        line->copy();
+    else if (auto* plain = qobject_cast<QPlainTextEdit*>(owner))
+        plain->copy();
+    else if (auto* rich = qobject_cast<QTextEdit*>(owner))
+        rich->copy();
 }
 
 // ---------------------------------------------------------------- 滚轮守卫
@@ -40,12 +57,15 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
     if (event->type() == QEvent::KeyPress) {
         auto* keyPress = static_cast<QKeyEvent*>(event);
         const int key = keyPress->key();
-        // Ctrl+C：没有选中文字就复制当前 GIF（画廊、预览、按钮、正文框里只放着光标，都算“没选中”）。
-        // 有选中文字才让控件自己去复制。判据只看“选没选中”，不看焦点在哪个区域。
+        // Ctrl+C：没有选中文字就复制当前 GIF（画廊、预览、按钮、正文框里只放着光标，都算“没选中”）；
+        // 有选中文字就复制那段文字。判据只看“选没选中”，不看焦点在哪个区域。
         if (key == Qt::Key_C && keyPress->modifiers() == Qt::ControlModifier) {
             QWidget* focus = QApplication::focusWidget();
-            if (focus && focus->window() == this && !hasSelectedInputText(focus, this)) {
-                copyGifToClipboard();
+            if (focus && focus->window() == this) {
+                if (QWidget* owner = selectedTextOwner(focus, this))
+                    copySelectedText(owner);
+                else
+                    copyGifToClipboard();
                 return true;
             }
         }

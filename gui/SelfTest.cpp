@@ -182,6 +182,50 @@ int MainWindow::selfTestUi()
                   .arg(QApplication::clipboard()->text(), m_preview->toastText()));
         m_imageSearch->clear();
         m_preview->clearToast();
+
+        // 数值框（QSpinBox / QDoubleSpinBox）：文字住在内部行编辑里，焦点却停在数值框身上，
+        // 所以“选中了”这件事要绕过数值框去问那行编辑——这条就是防它又被当“没选中”而跑去复制 GIF
+        auto* spin = m_fontSize;
+        auto* spinEdit = spin->findChild<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
+        QApplication::clipboard()->clear();
+        m_preview->clearToast();
+        spin->setFocus(Qt::OtherFocusReason);  // 点进数值框会全选，先撤掉选中
+        QCoreApplication::processEvents();
+        if (spinEdit)
+            spinEdit->deselect();
+        sendKeyOnly(spin);
+        clipboardHasGif("Ctrl+C in a spin box without a selection copies the gif",
+                        QStringLiteral("toast=%1 sel=%2")
+                            .arg(m_preview->toastText())
+                            .arg(spinEdit && spinEdit->hasSelectedText()));
+
+        QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
+        m_preview->clearToast();
+        spin->selectAll();
+        sendKeyOnly(spin);
+        check(spinEdit && spinEdit->hasSelectedText() && !spinEdit->text().isEmpty()
+                  && QApplication::clipboard()->text() == spinEdit->text() && m_preview->toastText().isEmpty(),
+              "Ctrl+C with the spin box text selected copies the text",
+              QStringLiteral("clip=\"%1\" expect=\"%2\" toast=\"%3\"")
+                  .arg(QApplication::clipboard()->text(), spinEdit ? spinEdit->text() : QString(),
+                       m_preview->toastText()));
+
+        // 双精度数值框走同一条路（它的行编辑还带前后缀，复制出来的就是屏幕上那串字）
+        auto* dspin = m_lineSpacing;
+        auto* dspinEdit = dspin->findChild<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
+        QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
+        m_preview->clearToast();
+        dspin->setFocus(Qt::OtherFocusReason);
+        QCoreApplication::processEvents();
+        dspin->selectAll();
+        sendKeyOnly(dspin);
+        check(dspinEdit && dspinEdit->hasSelectedText() && !dspinEdit->text().isEmpty()
+                  && QApplication::clipboard()->text() == dspinEdit->text() && m_preview->toastText().isEmpty(),
+              "Ctrl+C with the double spin box text selected copies the text",
+              QStringLiteral("clip=\"%1\" expect=\"%2\" toast=\"%3\"")
+                  .arg(QApplication::clipboard()->text(), dspinEdit ? dspinEdit->text() : QString(),
+                       m_preview->toastText()));
+        m_preview->clearToast();
     }
 
     // 1) 编辑只打脏标记，不立刻生成
