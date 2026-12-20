@@ -7,10 +7,15 @@
 #include "ImagePresetIO.h"
 #include "PresetIO.h"
 
+#include <QApplication>
+#include <QClipboard>
 #include <QDir>
 #include <QFile>
+#include <QKeyEvent>
+#include <QMimeData>
 #include <QShortcut>
 #include <QTemporaryDir>
+#include <QUrl>
 
 // --uitest：无头验证提交/撤销/滚轮守卫/预设/图片预设/编辑态。
 
@@ -94,6 +99,59 @@ int MainWindow::selfTestUi()
                   && m_generateButton->toolTip().contains(QStringLiteral("Ctrl+R")),
               "save/regenerate buttons advertise their shortcuts",
               m_saveButton->toolTip() + QStringLiteral(" | ") + m_generateButton->toolTip());
+    }
+
+    // 0) Ctrl+C 复制 GIF：焦点不在左右两栏才接管，两栏里（正文框 / 画廊）照样是普通复制
+    {
+        const auto sendCopy = [](QWidget* target) {
+            target->setFocus(Qt::OtherFocusReason);  // 判定看的是焦点，所以先把焦点真的放上去
+            QCoreApplication::processEvents();
+            QKeyEvent press(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
+            QApplication::sendEvent(target, &press);
+            QCoreApplication::processEvents();
+        };
+        // 预览拿焦点：剪贴板里要同时有当前帧位图和那个 GIF 文件，并且顶上浮出提示
+        QApplication::clipboard()->clear();
+        m_preview->clearToast();
+        sendCopy(m_preview);
+        const QMimeData* mime = QApplication::clipboard()->mimeData();
+        const QString clipPath = mime && mime->hasUrls() && !mime->urls().isEmpty()
+                                     ? mime->urls().first().toLocalFile()
+                                     : QString();
+        check(mime && mime->hasImage() && !mime->imageData().isNull() && !clipPath.isEmpty()
+                  && QFileInfo(clipPath).size() == m_lastGif.size() && !m_preview->toastText().isEmpty(),
+              "Ctrl+C on preview copies frame plus gif file",
+              QStringLiteral("image=%1 urls=%2 size=%3/%4 toast=%5")
+                  .arg(mime && mime->hasImage())
+                  .arg(clipPath)
+                  .arg(QFileInfo(clipPath).size())
+                  .arg(m_lastGif.size())
+                  .arg(m_preview->toastText()));
+
+        // 正文框（在选项栏里）：Ctrl+C 必须还是复制文字，不能被抢去复制 GIF
+        QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
+        m_preview->clearToast();
+        m_text->selectAll();
+        sendCopy(m_text);
+        check(QApplication::clipboard()->text() == m_text->toPlainText() && m_preview->toastText().isEmpty(),
+              "Ctrl+C in the text box still copies text",
+              QStringLiteral("clip=\"%1\" toast=\"%2\"")
+                  .arg(QApplication::clipboard()->text(), m_preview->toastText()));
+        QTextCursor cursor = m_text->textCursor();  // 撤掉全选，别影响后面的用例
+        cursor.clearSelection();
+        m_text->setTextCursor(cursor);
+
+        // 左栏画廊（图片预设）：同样放过，不接管（画廊自己要不要复制项文字是它的事，只要不是 GIF）
+        QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
+        m_preview->clearToast();
+        sendCopy(m_gallery);
+        const QMimeData* panelMime = QApplication::clipboard()->mimeData();
+        check(panelMime && !panelMime->hasUrls() && !panelMime->hasImage() && m_preview->toastText().isEmpty(),
+              "Ctrl+C in the image panel is not taken over",
+              QStringLiteral("formats=%1 toast=\"%2\" text=\"%3\"")
+                  .arg(panelMime ? panelMime->formats().join(QLatin1Char(',')) : QString(),
+                       m_preview->toastText(), QApplication::clipboard()->text()));
+        m_preview->clearToast();
     }
 
     // 1) 编辑只打脏标记，不立刻生成

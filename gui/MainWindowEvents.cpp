@@ -4,7 +4,8 @@
 #include <QKeyEvent>
 #include <QScrollBar>
 
-// eventFilter：数值框没焦点时不吃滚轮、编辑渲染区时的方向键/回车/Esc、空格与 ← → 的控制。
+// eventFilter：数值框没焦点时不吃滚轮、编辑渲染区时的方向键/回车/Esc、空格与 ← → 的控制、
+// 焦点不在左右两栏时 Ctrl+C 复制当前 GIF。
 
 // ---------------------------------------------------------------- 滚轮守卫
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
@@ -15,6 +16,20 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
     if (event->type() == QEvent::KeyPress) {
         auto* keyPress = static_cast<QKeyEvent*>(event);
         const int key = keyPress->key();
+        // Ctrl+C：焦点不在左右两栏时，复制当前 GIF（两栏里是正文框 / 搜索框 / 数值框，复制文字归它们）。
+        // 只按“焦点在哪儿”判断——没被接受的按键会沿父链层层上冒，逐层重新判断会把结论翻过来。
+        if (key == Qt::Key_C && keyPress->modifiers() == Qt::ControlModifier) {
+            QWidget* focus = QApplication::focusWidget();
+            if (focus && focus->window() == this) {
+                const bool inImagePanel = m_imagePanel
+                    && (focus == m_imagePanel || m_imagePanel->isAncestorOf(focus));
+                const bool inSidebar = m_sidebar && (focus == m_sidebar || m_sidebar->isAncestorOf(focus));
+                if (!inImagePanel && !inSidebar) {
+                    copyGifToClipboard();
+                    return true;
+                }
+            }
+        }
         const bool space = key == Qt::Key_Space && keyPress->modifiers() == Qt::NoModifier;
         const bool arrow = (key == Qt::Key_Left || key == Qt::Key_Right) && keyPress->modifiers() == Qt::NoModifier;
         if (space || arrow) {

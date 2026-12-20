@@ -1,11 +1,51 @@
 #include "GuiCommon.h"
 #include "MainWindow.h"
 
+#include <QApplication>
+#include <QClipboard>
+#include <QDir>
+#include <QFile>
 #include <QImage>
 #include <QImageReader>
 #include <QBuffer>
+#include <QMimeData>
+#include <QUrl>
 
 // 预览播放：暂停/继续、逐帧（自己解码，不靠 QMovie::seek）。
+
+// Ctrl+C：把眼下这份 GIF 放进剪贴板。
+// 一次给两样：当前显示的那一帧位图（Word / 画图 / 微信取它）+ GIF 文件（聊天窗口、资源管理器取它），
+// 各程序自己挑，粘到哪儿都不会落空。文件固定写同一个临时名，内容永远等于“刚复制的那一份”。
+void MainWindow::copyGifToClipboard()
+{
+    if (m_lastGif.isEmpty()) {
+        if (m_preview)
+            m_preview->showToast(QStringLiteral("还没有可复制的 GIF：先等它生成完"));
+        return;
+    }
+    auto* mime = new QMimeData;
+    const QImage frame = m_preview ? m_preview->currentFrameImage() : QImage();
+    if (!frame.isNull())
+        mime->setImageData(frame);
+
+    QString filePath;
+    const QString target = QDir(QDir::tempPath()).filePath(QStringLiteral("ktype_clipboard.gif"));
+    QFile file(target);
+    if (file.open(QIODevice::WriteOnly)) {
+        const bool wrote = file.write(m_lastGif) == m_lastGif.size();
+        file.close();
+        if (wrote) {
+            filePath = target;
+            mime->setUrls({QUrl::fromLocalFile(target)});
+        }
+    }
+
+    QApplication::clipboard()->setMimeData(mime);
+    if (m_preview) {
+        m_preview->showToast(filePath.isEmpty() ? QStringLiteral("✔ 已复制当前帧图片")
+                                                : QStringLiteral("✔ 已复制 GIF 动图（图片 + 文件）"));
+    }
+}
 
 // 空格统一在这里处理：焦点在按钮/勾选框上时也不会被“按”下去，而是一直控制预览
 // 播放按钮跟着动画状态走：没动画/编辑态一律灰掉，暂停时按钮写“继续”

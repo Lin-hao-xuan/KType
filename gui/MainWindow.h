@@ -125,6 +125,7 @@ private:
     void refreshContentOverlay();
     void updateImageInfo();
     void saveAs();
+    void copyGifToClipboard();  // Ctrl+C：当前帧位图 + GIF 文件一起放剪贴板
     void pickColor();
     void refreshColorButton();
     void refreshRuleTable();   // 把文档里带自定义间隔的字符列出来

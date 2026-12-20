@@ -12,6 +12,7 @@
 #include <QRectF>
 #include <QSize>
 #include <QString>
+#include <QTimer>
 #include <QWidget>
 
 #include <functional>
@@ -84,6 +85,40 @@ public:
     bool editMode() const { return m_mode == Mode::Edit; }
     QRectF contentBox() const { return m_box; }
 
+    // 顶部提示：一条，后到的顶掉前一条；到时自己消失
+    void showToast(const QString& text, int durationMs = 1400)
+    {
+        m_toast = text;
+        if (!m_toastTimer) {
+            m_toastTimer = new QTimer(this);
+            connect(m_toastTimer, &QTimer::timeout, this, [this] {
+                m_toast.clear();
+                update();
+            });
+        }
+        m_toastTimer->start(durationMs);
+        update();
+    }
+    void clearToast()
+    {
+        if (m_toastTimer)
+            m_toastTimer->stop();
+        if (m_toast.isEmpty())
+            return;
+        m_toast.clear();
+        update();
+    }
+    QString toastText() const { return m_toast; }
+
+    // 当前显示的那一帧：逐帧时是我们自己解的那帧，否则问 QMovie。
+    // 看底图时也照样给 GIF 的帧——Ctrl+C 复制的是那份动图，不是当参考用的模板
+    QImage currentFrameImage() const
+    {
+        if (!m_stepPixmap.isNull())
+            return m_stepPixmap.toImage();
+        return m_movie ? m_movie->currentImage() : QImage();
+    }
+
     // 逐帧时直接画我们自己解码的那一帧：QMovie 在暂停态下不能 seek，靠不住
     void setStepFrame(int index, int total, const QPixmap& pixmap)
     {
@@ -133,11 +168,16 @@ protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter p(this);
-        if (m_mode == Mode::Edit) {
+        if (m_mode == Mode::Edit)
             paintEdit(p);
-            return;
-        }
+        else
+            paintPlay(p);
+        paintToast(p);  // 提示画在最上层：编辑态里也照样看得见
+    }
 
+    // 播放 / 看底图那一套（编辑态走 paintEdit）
+    void paintPlay(QPainter& p)
+    {
         p.fillRect(rect(), QColor(32, 33, 36));
 
         // “看底图”：停在静态原图上，动画那套（帧、暂停角标）一概不画
@@ -210,6 +250,26 @@ protected:
             p.setPen(QColor(240, 240, 240));
             p.drawText(badge, Qt::AlignLeft | Qt::AlignVCenter, hint);
         }
+    }
+
+    // 顶部浮一条提示（复制成功之类）：明亮底、深色字，1 秒多自己消失，不打断操作
+    void paintToast(QPainter& p)
+    {
+        if (m_toast.isEmpty())
+            return;
+        const QFontMetrics metrics(font());
+        const QSize textSize = metrics.boundingRect(m_toast).adjusted(-20, -10, 20, 10).size();
+        QRect box(QPoint((width() - textSize.width()) / 2, 12), textSize);
+        if (box.width() > width() - 24) {  // 太长就压回控件宽度内
+            box.setWidth(qMax(24, width() - 24));
+            box.moveLeft(12);
+        }
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(QPen(QColor(255, 255, 255, 210), 1));
+        p.setBrush(QColor(0, 214, 143, 245));  // 亮薄荷绿：黑底棋盘格上最跳的一档
+        p.drawRoundedRect(QRectF(box).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8);
+        p.setPen(QColor(12, 34, 26));
+        p.drawText(box, Qt::AlignCenter, m_toast);
     }
 
     // 键盘：编辑态用方向键微调（1px / Shift 10px / Ctrl 吸 1%）；播放态空格暂停、左右逐帧
@@ -704,4 +764,6 @@ private:
     int m_stepIndex = -1;    // 逐帧态：正在显示第几帧（-1 = 跟着 QMovie 走）
     int m_stepTotal = 0;
     QPixmap m_stepPixmap;    // 逐帧态画的那一帧
+    QString m_toast;         // 顶部那条提示（空 = 不显示）
+    QTimer* m_toastTimer = nullptr;
 };
