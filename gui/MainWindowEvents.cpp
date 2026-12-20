@@ -2,10 +2,34 @@
 #include "MainWindow.h"
 
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QPlainTextEdit>
 #include <QScrollBar>
+#include <QTextEdit>
 
 // eventFilter：数值框没焦点时不吃滚轮、编辑渲染区时的方向键/回车/Esc、空格与 ← → 的控制、
-// 焦点不在左右两栏时 Ctrl+C 复制当前 GIF。
+// 没有选中文字时 Ctrl+C 复制当前 GIF。
+
+// 焦点控件里有没有“选中的文字”。沿父链找第一个能装文字的控件按类型问它：
+// 数值框内部是 QLineEdit（点进去会全选，所以那会儿也算文字），可编辑下拉同理。
+static bool hasSelectedInputText(const QWidget* focus, const QWidget* mainWindow)
+{
+    for (const QWidget* w = focus; w; w = w->parentWidget()) {
+        if (w->window() != mainWindow)
+            return false;  // 弹窗、对话框里的输入不归主窗口管
+        if (const auto* line = qobject_cast<const QLineEdit*>(w))
+            return line->hasSelectedText();
+        if (const auto* plain = qobject_cast<const QPlainTextEdit*>(w))
+            return plain->textCursor().hasSelection();
+        if (const auto* rich = qobject_cast<const QTextEdit*>(w))
+            return rich->textCursor().hasSelection();
+        if (const auto* combo = qobject_cast<const QComboBox*>(w)) {
+            const QLineEdit* edit = combo->lineEdit();
+            return edit && edit->hasSelectedText();
+        }
+    }
+    return false;
+}
 
 // ---------------------------------------------------------------- 滚轮守卫
 bool MainWindow::eventFilter(QObject* watched, QEvent* event)
@@ -16,18 +40,13 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event)
     if (event->type() == QEvent::KeyPress) {
         auto* keyPress = static_cast<QKeyEvent*>(event);
         const int key = keyPress->key();
-        // Ctrl+C：焦点不在左右两栏时，复制当前 GIF（两栏里是正文框 / 搜索框 / 数值框，复制文字归它们）。
-        // 只按“焦点在哪儿”判断——没被接受的按键会沿父链层层上冒，逐层重新判断会把结论翻过来。
+        // Ctrl+C：没有选中文字就复制当前 GIF（画廊、预览、按钮、正文框里只放着光标，都算“没选中”）。
+        // 有选中文字才让控件自己去复制。判据只看“选没选中”，不看焦点在哪个区域。
         if (key == Qt::Key_C && keyPress->modifiers() == Qt::ControlModifier) {
             QWidget* focus = QApplication::focusWidget();
-            if (focus && focus->window() == this) {
-                const bool inImagePanel = m_imagePanel
-                    && (focus == m_imagePanel || m_imagePanel->isAncestorOf(focus));
-                const bool inSidebar = m_sidebar && (focus == m_sidebar || m_sidebar->isAncestorOf(focus));
-                if (!inImagePanel && !inSidebar) {
-                    copyGifToClipboard();
-                    return true;
-                }
+            if (focus && focus->window() == this && !hasSelectedInputText(focus, this)) {
+                copyGifToClipboard();
+                return true;
             }
         }
         const bool space = key == Qt::Key_Space && keyPress->modifiers() == Qt::NoModifier;

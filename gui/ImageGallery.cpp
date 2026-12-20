@@ -8,7 +8,6 @@
 #include <QFileInfo>
 #include <QIcon>
 #include <QImage>
-#include <QKeyEvent>
 #include <QMimeData>
 #include <QPainter>
 #include <QPen>
@@ -300,16 +299,6 @@ void ImageGallery::wheelEvent(QWheelEvent* event)
     event->accept();
 }
 
-// Ctrl+C 在画廊里没有意义：Qt 会把当前项的名字当文字放进剪贴板，看着像“复制了预设”。
-// 这里直接吞掉、不往下传（主窗口那边按焦点判断，焦点在左栏本来就轮不到它）。
-void ImageGallery::keyPressEvent(QKeyEvent* event)
-{
-    if (event->key() == Qt::Key_C && event->modifiers() == Qt::ControlModifier) {
-        event->accept();
-        return;
-    }
-    QListWidget::keyPressEvent(event);
-}
 
 void ImageGallery::showEvent(QShowEvent* event)
 {

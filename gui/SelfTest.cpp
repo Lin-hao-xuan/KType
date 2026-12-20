@@ -101,57 +101,86 @@ int MainWindow::selfTestUi()
               m_saveButton->toolTip() + QStringLiteral(" | ") + m_generateButton->toolTip());
     }
 
-    // 0) Ctrl+C 复制 GIF：焦点不在左右两栏才接管，两栏里（正文框 / 画廊）照样是普通复制
+    // 0) Ctrl+C：没有选中文字就复制 GIF（画廊 / 预览 / 正文框里只放光标都算），
+    //    真有选中的文字时才交给控件自己复制
     {
         const auto sendCopy = [](QWidget* target) {
-            target->setFocus(Qt::OtherFocusReason);  // 判定看的是焦点，所以先把焦点真的放上去
+            target->setFocus(Qt::OtherFocusReason);  // 判定看的是焦点控件里选没选中，先把焦点真放上去
             QCoreApplication::processEvents();
             QKeyEvent press(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
             QApplication::sendEvent(target, &press);
             QCoreApplication::processEvents();
         };
+        const auto sendKeyOnly = [](QWidget* target) {  // 焦点已经摆好，只发这一下按键
+            QKeyEvent press(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
+            QApplication::sendEvent(target, &press);
+            QCoreApplication::processEvents();
+        };
+        const auto clipboardHasGif = [this, &check](const char* name, const QString& detail) {
+            const QMimeData* mime = QApplication::clipboard()->mimeData();
+            const QString path = mime && mime->hasUrls() && !mime->urls().isEmpty()
+                                     ? mime->urls().first().toLocalFile()
+                                     : QString();
+            check(mime && mime->hasImage() && !mime->imageData().isNull() && !path.isEmpty()
+                      && QFileInfo(path).size() == m_lastGif.size() && !m_preview->toastText().isEmpty(),
+                  name, detail);
+        };
         // 预览拿焦点：剪贴板里要同时有当前帧位图和那个 GIF 文件，并且顶上浮出提示
         QApplication::clipboard()->clear();
         m_preview->clearToast();
         sendCopy(m_preview);
-        const QMimeData* mime = QApplication::clipboard()->mimeData();
-        const QString clipPath = mime && mime->hasUrls() && !mime->urls().isEmpty()
-                                     ? mime->urls().first().toLocalFile()
-                                     : QString();
-        check(mime && mime->hasImage() && !mime->imageData().isNull() && !clipPath.isEmpty()
-                  && QFileInfo(clipPath).size() == m_lastGif.size() && !m_preview->toastText().isEmpty(),
-              "Ctrl+C on preview copies frame plus gif file",
-              QStringLiteral("image=%1 urls=%2 size=%3/%4 toast=%5")
-                  .arg(mime && mime->hasImage())
-                  .arg(clipPath)
-                  .arg(QFileInfo(clipPath).size())
-                  .arg(m_lastGif.size())
-                  .arg(m_preview->toastText()));
+        clipboardHasGif("Ctrl+C on preview copies frame plus gif file",
+                        QStringLiteral("toast=%1").arg(m_preview->toastText()));
 
-        // 正文框（在选项栏里）：Ctrl+C 必须还是复制文字，不能被抢去复制 GIF
+        // 正文框里选中一段 → 还是复制文字，不抢
         QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
         m_preview->clearToast();
+        m_text->setFocus(Qt::OtherFocusReason);
+        QCoreApplication::processEvents();
         m_text->selectAll();
-        sendCopy(m_text);
+        sendKeyOnly(m_text);
         check(QApplication::clipboard()->text() == m_text->toPlainText() && m_preview->toastText().isEmpty(),
-              "Ctrl+C in the text box still copies text",
+              "Ctrl+C with a text selection still copies text",
               QStringLiteral("clip=\"%1\" toast=\"%2\"")
                   .arg(QApplication::clipboard()->text(), m_preview->toastText()));
-        QTextCursor cursor = m_text->textCursor();  // 撤掉全选，别影响后面的用例
+        QTextCursor cursor = m_text->textCursor();  // 撤掉全选：下面要用“只放光标”的状态
         cursor.clearSelection();
         m_text->setTextCursor(cursor);
 
-        // 左栏画廊（图片预设）：不接管，列表自己那条“复制项名字”也不许留下痕迹
-        QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
+        // 正文框里没有选中（只是放着光标）→ 默认操作就是复制 GIF
+        QApplication::clipboard()->clear();
+        m_preview->clearToast();
+        sendCopy(m_text);
+        clipboardHasGif("Ctrl+C in the text box without a selection copies the gif",
+                        QStringLiteral("toast=%1 sel=%2")
+                            .arg(m_preview->toastText())
+                            .arg(m_text->textCursor().hasSelection()));
+
+        // 左栏画廊（图片预设）：列表里没有“选中文字”这回事 → 同样复制 GIF
+        QApplication::clipboard()->clear();
         m_preview->clearToast();
         sendCopy(m_gallery);
-        const QMimeData* panelMime = QApplication::clipboard()->mimeData();
-        check(panelMime && !panelMime->hasUrls() && !panelMime->hasImage() && m_preview->toastText().isEmpty()
-                  && QApplication::clipboard()->text() == QStringLiteral("SENTINEL"),
-              "Ctrl+C in the image panel copies nothing",
-              QStringLiteral("formats=%1 toast=\"%2\" text=\"%3\"")
-                  .arg(panelMime ? panelMime->formats().join(QLatin1Char(',')) : QString(),
-                       m_preview->toastText(), QApplication::clipboard()->text()));
+        clipboardHasGif("Ctrl+C in the image gallery copies the gif",
+                        QStringLiteral("toast=%1").arg(m_preview->toastText()));
+
+        // 搜索框：没选中 → 复制 GIF；选中一段 → 复制那段文字
+        QApplication::clipboard()->clear();
+        m_preview->clearToast();
+        sendCopy(m_imageSearch);
+        clipboardHasGif("Ctrl+C in the empty search box copies the gif",
+                        QStringLiteral("toast=%1").arg(m_preview->toastText()));
+        QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
+        m_preview->clearToast();
+        m_imageSearch->setFocus(Qt::OtherFocusReason);
+        QCoreApplication::processEvents();
+        m_imageSearch->setText(QStringLiteral("通用"));
+        m_imageSearch->selectAll();
+        sendKeyOnly(m_imageSearch);
+        check(QApplication::clipboard()->text() == QStringLiteral("通用") && m_preview->toastText().isEmpty(),
+              "Ctrl+C with the search text selected copies the text",
+              QStringLiteral("clip=\"%1\" toast=\"%2\"")
+                  .arg(QApplication::clipboard()->text(), m_preview->toastText()));
+        m_imageSearch->clear();
         m_preview->clearToast();
     }
 
