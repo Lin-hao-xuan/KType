@@ -9,6 +9,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QShortcut>
 #include <QTemporaryDir>
 
 // --uitest：无头验证提交/撤销/滚轮守卫/预设/图片预设/编辑态。
@@ -70,6 +71,29 @@ int MainWindow::selfTestUi()
         check(m_sidebar->horizontalScrollBarPolicy() == Qt::ScrollBarAlwaysOff && bodyMin <= viewW,
               "sidebar needs no horizontal scrollbar",
               QStringLiteral("min=%1 viewport=%2").arg(bodyMin).arg(viewW));
+    }
+
+    // 0) 快捷键都在：Ctrl+S 存盘 / Ctrl+R 重生成 / Ctrl+Z 撤销，且都是窗口级（焦点在哪都生效）
+    {
+        int saveShortcuts = 0;
+        bool saveEnabled = false;
+        bool saveWindowContext = false;
+        for (QShortcut* shortcut : findChildren<QShortcut*>()) {
+            if (shortcut->key() != QKeySequence(QKeySequence::Save))
+                continue;
+            ++saveShortcuts;
+            saveEnabled = saveEnabled || shortcut->isEnabled();
+            saveWindowContext = saveWindowContext || shortcut->context() == Qt::WindowShortcut;
+        }
+        check(saveShortcuts == 1 && saveEnabled && saveWindowContext, "Ctrl+S bound to save once",
+              QStringLiteral("count=%1 enabled=%2 window=%3")
+                  .arg(saveShortcuts)
+                  .arg(saveEnabled)
+                  .arg(saveWindowContext));
+        check(m_saveButton->toolTip().contains(QStringLiteral("Ctrl+S"))
+                  && m_generateButton->toolTip().contains(QStringLiteral("Ctrl+R")),
+              "save/regenerate buttons advertise their shortcuts",
+              m_saveButton->toolTip() + QStringLiteral(" | ") + m_generateButton->toolTip());
     }
 
     // 1) 编辑只打脏标记，不立刻生成

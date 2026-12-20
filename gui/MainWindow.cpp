@@ -57,10 +57,12 @@ MainWindow::MainWindow(bool persistSession)
     topRow->addWidget(m_autoRefresh);
 
     m_generateButton = new QPushButton(QStringLiteral("重新生成"), topBar);
+    m_generateButton->setToolTip(QStringLiteral("按当前面板重新生成一遍（Ctrl+R）"));
     connect(m_generateButton, &QPushButton::clicked, this, [this] { commitPending(true); });
     topRow->addWidget(m_generateButton);
 
     m_saveButton = new QPushButton(QStringLiteral("另存为 GIF…"), topBar);
+    m_saveButton->setToolTip(QStringLiteral("把当前 GIF 存到磁盘（Ctrl+S）"));
     m_saveButton->setDefault(true);
     connect(m_saveButton, &QPushButton::clicked, this, [this] { saveAs(); });
     topRow->addWidget(m_saveButton);
@@ -198,8 +200,10 @@ MainWindow::MainWindow(bool persistSession)
     });
     qApp->installEventFilter(this);
 
-    // Ctrl+S 存盘、Ctrl+R 重生成、Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z 撤销重做
+    // Ctrl+S 存盘、Ctrl+R 重生成、Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z 撤销重做。
+    // 快捷键挂窗口级：焦点在正文框、预览、下拉框里都照样生效（编辑渲染区时 saveAs 自己会挡回去）
     auto* saveShortcut = new QShortcut(QKeySequence::Save, this);
+    saveShortcut->setContext(Qt::WindowShortcut);
     connect(saveShortcut, &QShortcut::activated, this, [this] { saveAs(); });
     auto* refreshShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+R")), this);
     connect(refreshShortcut, &QShortcut::activated, this, [this] { commitPending(true); });
@@ -668,8 +672,11 @@ void MainWindow::regenerate(bool recordHistory)
 
 void MainWindow::saveAs()
 {
-    if (m_editMode)
-        return;  // 先把框调完、按“确定”退出，再另存
+    if (m_editMode) {
+        // 编辑渲染区时“另存为”是停用的：给句话，别让人以为 Ctrl+S 没反应
+        flash(QStringLiteral("正在编辑渲染区：先按 Enter 或“确定”，再另存为 GIF"));
+        return;
+    }
     commitPending(true);  // 存之前先把挂起的改动落地，保证存下来的就是面板上看到的
     if (m_lastGif.isEmpty())
         regenerate(false);
