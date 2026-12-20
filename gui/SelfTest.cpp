@@ -141,13 +141,14 @@ int MainWindow::selfTestUi()
         cursor.clearSelection();
         m_text->setTextCursor(cursor);
 
-        // 左栏画廊（图片预设）：同样放过，不接管（画廊自己要不要复制项文字是它的事，只要不是 GIF）
+        // 左栏画廊（图片预设）：不接管，列表自己那条“复制项名字”也不许留下痕迹
         QApplication::clipboard()->setText(QStringLiteral("SENTINEL"));
         m_preview->clearToast();
         sendCopy(m_gallery);
         const QMimeData* panelMime = QApplication::clipboard()->mimeData();
-        check(panelMime && !panelMime->hasUrls() && !panelMime->hasImage() && m_preview->toastText().isEmpty(),
-              "Ctrl+C in the image panel is not taken over",
+        check(panelMime && !panelMime->hasUrls() && !panelMime->hasImage() && m_preview->toastText().isEmpty()
+                  && QApplication::clipboard()->text() == QStringLiteral("SENTINEL"),
+              "Ctrl+C in the image panel copies nothing",
               QStringLiteral("formats=%1 toast=\"%2\" text=\"%3\"")
                   .arg(panelMime ? panelMime->formats().join(QLatin1Char(',')) : QString(),
                        m_preview->toastText(), QApplication::clipboard()->text()));

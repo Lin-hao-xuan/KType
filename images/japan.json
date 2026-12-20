@@ -1,0 +1,8 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "日本",
+    "order": 10,
+    "image": "japan.png",
+    "content": { "x": 0.0570, "y": 0.0780, "w": 0.8860, "h": 0.5986 }
+}

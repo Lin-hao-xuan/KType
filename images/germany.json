@@ -1,0 +1,8 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "德国",
+    "order": 0,
+    "image": "germany.png",
+    "content": { "x": 0.0570, "y": 0.0803, "w": 0.8860, "h": 0.6147 }
+}

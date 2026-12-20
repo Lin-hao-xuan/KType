@@ -1,0 +1,8 @@
+{
+    "kind": "ktype-emoji-image-preset",
+    "version": 1,
+    "name": "通用",
+    "order": 40,
+    "image": "generic.png",
+    "content": { "x": 0.0556, "y": 0.0695, "w": 0.8889, "h": 0.5261 }
+}

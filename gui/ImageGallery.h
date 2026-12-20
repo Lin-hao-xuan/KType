@@ -19,6 +19,7 @@ class QContextMenuEvent;
 class QDragEnterEvent;
 class QDragMoveEvent;
 class QDropEvent;
+class QKeyEvent;
 class QWheelEvent;
 
 class ImageGallery : public QListWidget
@@ -54,6 +55,8 @@ protected:
     void showEvent(QShowEvent* event) override;
     // 滚轮一格只走一小段：默认一格就跳过小半屏，想停在哪张缩略图上很难停准
     void wheelEvent(QWheelEvent* event) override;
+    // Ctrl+C：列表里没有“复制项文字”这回事（复制 GIF 是主窗口那一层的活），直接吞掉
+    void keyPressEvent(QKeyEvent* event) override;
 
 private:
     void fillItem(int row);              // 只填第 row 项的图标/文字/提示
