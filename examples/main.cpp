@@ -195,80 +195,80 @@ void runDemo()
     };
     QVector<Case> cases;
 
-    cases.push_back({"Achtung!", "德国-Achtung.gif", make("germany.png", def)});
-    cases.push_back({"天皇陛下万歳", "日本-万歳.gif", make("japan.png", def)});
-    cases.push_back({"Ура!", "苏联-Ура.gif", make("soviet.png", def)});
-    cases.push_back({"GG WP", "美国-GGWP.gif", make("america.png", def)});
-    cases.push_back({"Hello there", "通用-Hello.gif", make("generic.png", def)});
+    cases.push_back({"Achtung!", "德国-Achtung.gif", make("germany_down.png", def)});
+    cases.push_back({"天皇陛下万歳", "日本-万歳.gif", make("japan_down.png", def)});
+    cases.push_back({"Ура!", "苏联-Ура.gif", make("soviet_down.png", def)});
+    cases.push_back({"GG WP", "美国-GGWP.gif", make("america_down.png", def)});
+    cases.push_back({"Hello there", "通用-Hello.gif", make("generic_down.png", def)});
 
     {
-        auto o = make("germany.png", def);
+        auto o = make("germany_down.png", def);
         cases.push_back({"这是一条两行的测试消息，用来验证自动换行", "德国-换行测试.gif", o});
     }
     {
-        auto o = make("japan.png", def);
+        auto o = make("japan_down.png", def);
         o.text.color = QColor(245, 242, 235);
         cases.push_back({"玉砕", "日本-白字.gif", o});
     }
     {
-        auto o = make("america.png", def);
+        auto o = make("america_down.png", def);
         o.layout.autoContent = false;
-        o.layout.content = contentOf("america.png", 0.45, 0.35);
+        o.layout.content = contentOf("america_down.png", 0.45, 0.35);
         o.text.color = QColor(190, 45, 35);
         cases.push_back({"MVP", "美国-缩区红字.gif", o});
     }
-    cases.push_back({"За Родину!", "苏联-固定64号.gif", make("soviet.png", def, kBig)});
-    cases.push_back({"SALUTE", "通用-衬线斜体.gif", make("generic.png", serif, kSerif)});
+    cases.push_back({"За Родину!", "苏联-固定64号.gif", make("soviet_down.png", def, kBig)});
+    cases.push_back({"SALUTE", "通用-衬线斜体.gif", make("generic_down.png", serif, kSerif)});
     {
-        auto o = make("america.png", def, kHuge);
+        auto o = make("america_down.png", def, kHuge);
         o.text.autoWrap = false;
         cases.push_back({"GOOD GAME, WELL PLAYED!", "美国-不换行滚动.gif", o});
     }
-    cases.push_back({"HUGE", "美国-超大字号裁剪.gif", make("america.png", def, kOversized)});
+    cases.push_back({"HUGE", "美国-超大字号裁剪.gif", make("america_down.png", def, kOversized)});
     {
-        auto o = make("america.png", def, kBig);
+        auto o = make("america_down.png", def, kBig);
         o.text.autoWrap = false;
         cases.push_back({"LINE ONE\nGOOD GAME, WELL PLAYED!\nEND", "美国-换行混合滚动.gif", o});
     }
     {
-        auto o = make("germany.png", def, kBig);
+        auto o = make("germany_down.png", def, kBig);
         o.text.autoWrap = false;
         cases.push_back({"第一行\n第二行\n第三行\n第四行\n第五行\n第六行", "德国-竖向滚动.gif", o});
     }
     {
-        auto o = make("america.png", def, kBig);
+        auto o = make("america_down.png", def, kBig);
         o.text.autoWrap = false;
         cases.push_back({"ONE\nGOOD GAME, WELL PLAYED MY FRIEND!\nTHREE\nFOUR\nFIVE\nSIX",
                          "美国-双向滚动.gif", o});
     }
     {
-        auto o = make("soviet.png", def);
+        auto o = make("soviet_down.png", def);
         o.pop.enabled = true;
         cases.push_back({"Ура!", "苏联-弹窗.gif", o});
     }
 
     // 新增参数各来一张
     {
-        auto o = make("japan.png", def);
+        auto o = make("japan_down.png", def);
         o.timing.charFadeMs = 100;  // 每字渐显，帧数翻倍
         cases.push_back({"天皇陛下万歳", "日本-渐显.gif", o});
     }
     {
-        auto o = make("germany.png", def);
+        auto o = make("germany_down.png", def);
         o.timing.punctuationPauseMs = 320;  // 标点后多停一拍
         o.timing.spacePauseMs = 140;
         o.timing.leadingHoldMs = 260;
         cases.push_back({"Achtung, schnell!", "德国-标点停顿.gif", o});
     }
     {
-        auto o = make("generic.png", def);
+        auto o = make("generic_down.png", def);
         o.text.lineSpacing = 1.05;   // 行距收紧
         o.layout.autoContent = false;
-        o.layout.content = contentOf("generic.png", 1.0, 1.0, 0.08);  // 排版区再收一圈
+        o.layout.content = contentOf("generic_down.png", 1.0, 1.0, 0.08);  // 排版区再收一圈
         cases.push_back({"Tight lines,\ntight box", "通用-紧行距.gif", o});
     }
     {
-        auto o = make("america.png", def);
+        auto o = make("america_down.png", def);
         o.pop.enabled = true;
         o.pop.origin = ktype::PopOrigin::BubbleBottomRight;
         o.pop.durationMs = 500;
@@ -279,7 +279,7 @@ void runDemo()
 
     // ---- 时间轴：竖向滚动按 px/秒 铺补帧；横向滚动按 px/秒 限速跟随
     {
-        auto o = make("germany.png", def, kBig);
+        auto o = make("germany_down.png", def, kBig);
         o.text.autoWrap = false;
         o.timing.charIntervalMs = 120;
         o.timeline.enabled = true;
@@ -288,7 +288,7 @@ void runDemo()
         cases.push_back({"第一行\n第二行\n第三行\n第四行\n第五行\n第六行", "德国-时间轴竖向滚动.gif", o});
     }
     {
-        auto o = make("america.png", def, kBig);
+        auto o = make("america_down.png", def, kBig);
         o.text.autoWrap = false;
         o.timing.charIntervalMs = 120;
         o.timeline.enabled = true;
@@ -301,7 +301,7 @@ void runDemo()
     }
     // ---- 逐字间隔：数组指定 + 回调覆盖，严格按厘秒落帧（strictTiming 关掉 20ms 下限）
     {
-        auto o = make("japan.png", def);
+        auto o = make("japan_down.png", def);
         o.timing.charIntervalMs = 100;
         o.pop.enabled = false;  // 这条校验只看逐字间隔，别把弹出段混进来
         o.timing.charIntervalsMs = {400, -1, 60, -1, -1, -1, -1, -1};
@@ -315,7 +315,7 @@ void runDemo()
     }
     // ---- 弹出动画关掉回冲：只做 0 → 1 的单调放大，不越过 1.0 再回落
     {
-        auto o = make("soviet.png", def);
+        auto o = make("soviet_down.png", def);
         o.pop.enabled = true;
         o.pop.allowOvershoot = false;
         o.pop.durationMs = 800;
@@ -325,7 +325,7 @@ void runDemo()
     // ---- 弹出动画回冲（overshoot）：0 → 过冲 → 落回 1.0。四个旋钮各扫一遍
     // overshoot 决定“冲多猛”，overshootAt 决定“在哪一刻冲到顶”，durationMs 决定快慢
     {
-        auto o = make("soviet.png", def);
+        auto o = make("soviet_down.png", def);
         o.pop.enabled = true;
         o.pop.overshoot = 1.03;      // 就是默认值（轻回冲），这里写出来当作基准
         o.pop.overshootAt = 0.65;
@@ -333,7 +333,7 @@ void runDemo()
         cases.push_back({"Ура!", "苏联-轻回冲.gif", o});
     }
     {
-        auto o = make("soviet.png", def);
+        auto o = make("soviet_down.png", def);
         o.pop.enabled = true;
         o.pop.overshoot = 1.18;      // 猛冲一下再回弹
         o.pop.overshootAt = 0.55;
@@ -341,7 +341,7 @@ void runDemo()
         cases.push_back({"Ура!", "苏联-强回冲.gif", o});
     }
     {
-        auto o = make("america.png", def);
+        auto o = make("america_down.png", def);
         o.pop.enabled = true;
         o.pop.origin = ktype::PopOrigin::BubbleBottomRight;
         o.pop.overshoot = 1.10;
@@ -350,7 +350,7 @@ void runDemo()
         cases.push_back({"GG", "美国-早回冲.gif", o});
     }
     {
-        auto o = make("germany.png", def);
+        auto o = make("germany_down.png", def);
         o.pop.enabled = true;
         o.pop.overshoot = 1.12;
         o.pop.overshootAt = 0.85;    // 快到结尾才冲顶，回弹很急
@@ -358,7 +358,7 @@ void runDemo()
         cases.push_back({"Achtung!", "德国-晚回冲.gif", o});
     }
     {
-        auto o = make("japan.png", def);
+        auto o = make("japan_down.png", def);
         o.pop.enabled = true;
         o.pop.overshoot = 1.08;
         o.pop.overshootAt = 0.6;
@@ -471,9 +471,14 @@ int runSelfTest(int iterations, quint32 seed)
                            QColor(190, 45, 35), QColor(30, 60, 140)};
 
     // 五张内置底图：随机挑一张，顺便随机一块排版区
-    const QVector<QString> images{QStringLiteral("germany.png"), QStringLiteral("japan.png"),
-                                  QStringLiteral("soviet.png"), QStringLiteral("america.png"),
-                                  QStringLiteral("generic.png")};
+    const QVector<QString> images{
+        QStringLiteral("germany_down.png"),  QStringLiteral("germany_up.png"),
+        QStringLiteral("japan_down.png"),    QStringLiteral("japan_up.png"),
+        QStringLiteral("soviet_down.png"),   QStringLiteral("soviet_up.png"),
+        QStringLiteral("america_down.png"),  QStringLiteral("america_up.png"),
+        QStringLiteral("britain_down.png"),  QStringLiteral("britain_up.png"),
+        QStringLiteral("generic_down.png"),  QStringLiteral("generic_up.png"),
+        QStringLiteral("generic_down_mirror.png"), QStringLiteral("generic_up_mirror.png")};
 
     QDir().mkpath(QStringLiteral("output/selftest"));
 
@@ -609,7 +614,11 @@ int runSelfTest(int iterations, quint32 seed)
         }
 
         QString verifyError;
-        const QSize expected = image == QStringLiteral("generic.png") ? QSize(810, 403) : QSize(1000, 436);
+        // 画布尺寸 = 底图尺寸：直接按 images/ 里的文件量，别再抄死数字（底图换过好几轮了）
+        QString bottomDir = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("images"));
+        if (!QFileInfo::exists(QDir(bottomDir).filePath(image)))
+            bottomDir = QDir::current().filePath(QStringLiteral("images"));
+        const QSize expected = QImage(QDir(bottomDir).filePath(image)).size();
         int visible = 0;
         for (const QChar c : text) {
             if (!c.isSpace() && c != QLatin1Char('\n'))

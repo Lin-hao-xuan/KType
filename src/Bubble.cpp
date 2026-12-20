@@ -36,13 +36,21 @@ QString resolvePictureDirectory()
     return candidates.first();
 }
 
-// 底图路径：空 = 目录里的通用图 generic.png；绝对路径与 :/ 原样交给 QImage；
-// 相对名一律按图片目录拼（合并后图与图片预设的 json 同处 images/）。
+// 底图路径：空 = 目录里的通用图（先找 generic.png，没有再找 generic_down.png）；
+// 绝对路径与 :/ 原样交给 QImage；相对名一律按图片目录拼（合并后图与图片预设的 json 同处 images/）。
 QString resolveImagePath(const QString& image)
 {
     const QString dir = resolvePictureDirectory();
-    if (image.isEmpty())
-        return QDir(dir).filePath(QStringLiteral("generic.png"));
+    if (image.isEmpty()) {
+        const QDir folder(dir);
+        const QString plain = folder.filePath(QStringLiteral("generic.png"));
+        if (QFileInfo::exists(plain))
+            return plain;
+        const QString down = folder.filePath(QStringLiteral("generic_down.png"));
+        if (QFileInfo::exists(down))
+            return down;
+        return plain;  // 两张都不在：报错信息里给最常规的那个名字
+    }
     if (image.startsWith(QLatin1String(":/")))
         return image;
     if (QFileInfo(image).isAbsolute())

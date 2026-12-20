@@ -148,7 +148,8 @@ struct OutputOptions {
 
 // 全部可调项。默认值等于早先“什么都不传”的效果。
 struct Options {
-    // 气泡底图。空 = 底图目录里的通用图 generic.png；相对名（如 "germany.png"）按底图目录查
+    // 气泡底图。空 = 底图目录里的通用图（先找 generic.png，没有就用 generic_down.png）；
+    // 相对名（如 "germany_down.png"）按底图目录查
     // （见 setPictureDirectory，默认 程序目录/images -> 工作目录/images）；
     // 绝对路径与 ":/..." 直接读，想用自己画的图就填路径。
     QString image;

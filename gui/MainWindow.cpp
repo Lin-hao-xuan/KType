@@ -144,9 +144,16 @@ MainWindow::MainWindow(bool persistSession)
     rebuildImageGallery();  // 扫 images/ 里的 *.json，画廊先摆好
     applyPreset(0);  // 预设目录里的“默认”预设再叠一次；目录空着就用上面的库默认值
     if (m_imagePath.isEmpty()) {
-        // 开机默认对齐到“通用”图片预设；没这个文件就按 images/generic.png 自动算一块范围
+        // 开机默认对齐到“通用·下”（单图版的“通用”预设已经删了，找得到就仍然用）
+        // 一个都没有就按内置通用图（images/generic.png，没有则 generic_down.png）自动算一块范围
         int generic = -1;
         for (int i = 0; i < m_imagePresets.size(); ++i) {
+            if (m_imagePresets.at(i).name == QStringLiteral("通用·下")) {
+                generic = i;
+                break;
+            }
+        }
+        for (int i = 0; generic < 0 && i < m_imagePresets.size(); ++i) {
             if (m_imagePresets.at(i).name == QStringLiteral("通用"))
                 generic = i;
         }

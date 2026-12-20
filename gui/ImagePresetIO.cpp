@@ -103,6 +103,11 @@ QVector<ImagePreset> collectImagePresets(const QString& dir, int* skipped)
             ++ignored;
             continue;
         }
+        // json 还在、图没了（只删了 png）：这一项当无效跳过，别在画廊里留个点不开的空壳
+        if (!preset.image.startsWith(QLatin1String(":/")) && !QFileInfo::exists(findImageFile(preset.image))) {
+            ++ignored;
+            continue;
+        }
         list.push_back(preset);
     }
     if (skipped)
@@ -228,12 +233,21 @@ bool copyImageIntoDirectory(const QString& source, const QString& target, bool s
 
 // 面板上显示尺寸用：图就在 images/ 里（工作目录 → exe 目录，跟图片预设目录同一套顺序）。
 // 返回绝对路径——库的 resolveImagePath 会给任何相对路径再拼一次底图目录，这里给相对的会拼成 images/images/
+// 空名字 = 内置通用图：先找 generic.png，没有就退到 generic_down.png（删掉单图预设之后仍然开箱可用）
 QString findImageFile(const QString& image)
 {
     const QString dir = QFileInfo(resolvePresetDirPath(QString::fromLatin1(kImageDirectory)))
                             .absoluteFilePath();
-    if (image.isEmpty())
-        return QDir(dir).filePath(QStringLiteral("generic.png"));
+    if (image.isEmpty()) {
+        const QDir folder(dir);
+        const QString plain = folder.filePath(QStringLiteral("generic.png"));
+        if (QFileInfo::exists(plain))
+            return plain;
+        const QString down = folder.filePath(QStringLiteral("generic_down.png"));
+        if (QFileInfo::exists(down))
+            return down;
+        return plain;
+    }
     if (image.startsWith(QLatin1String(":/")) || QFileInfo(image).isAbsolute())
         return image;
     return QDir(dir).filePath(image);

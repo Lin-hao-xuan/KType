@@ -305,7 +305,7 @@ int MainWindow::selfTestUi()
         m_presetDir = tempDir;
 
         ktype::Options written = collect();
-        written.image = QStringLiteral("japan.png");  // 风格预设不管底图，故意设成非默认值来验
+        written.image = QStringLiteral("japan_down.png");  // 风格预设不管底图，故意设成非默认值来验
         written.text.fontSize = 42;
         written.text.color = QColor(200, 30, 40);
         written.text.autoWrap = false;
@@ -466,13 +466,13 @@ int MainWindow::selfTestUi()
         const QString cfg = QDir(dir).filePath(QStringLiteral("gui-config.json"));
 
         ktype::Options session = collect();
-        session.image = QStringLiteral("japan.png");
+        session.image = QStringLiteral("japan_down.png");
         session.layout.content = ktype::ContentBox{0.2, 0.1, 0.6, 0.4};
         session.text.fontSize = 33;
         session.timing.charIntervalsMs = QVector<int>{700};
 
         QString error;
-        check(writeSessionToConfig(cfg, session, QStringLiteral("八下转个不"), QStringLiteral("日本"), &error),
+        check(writeSessionToConfig(cfg, session, QStringLiteral("八下转个不"), QStringLiteral("日本·下"), &error),
               "session written", error);
         // 预设目录不再是可配置项，配置里不该再留这个键（老配置里有也无所谓，没人读了）
         check(!readConfigRoot(cfg).contains(QStringLiteral("presetDir")),
@@ -484,8 +484,8 @@ int MainWindow::selfTestUi()
         check(readSessionFromConfig(cfg, &restored, &restoredText, &restoredImageName, nullptr),
               "session read back", cfg);
         check(restoredText.value == QStringLiteral("八下转个不") && restored.text.fontSize == 33
-                  && restored.image == QStringLiteral("japan.png")
-                  && restoredImageName == QStringLiteral("日本")
+                  && restored.image == QStringLiteral("japan_down.png")
+                  && restoredImageName == QStringLiteral("日本·下")
                   && qFuzzyCompare(restored.layout.content.x, 0.2)
                   && qFuzzyCompare(restored.layout.content.h, 0.4)
                   && restored.timing.charIntervalsMs.value(0) == 700,
@@ -521,21 +521,21 @@ int MainWindow::selfTestUi()
 
         // 14c-2) 底图路径的可移植性：images/ 里的绝对路径写进去变裸名，老写法读出来也归一化
         {
-            const QString inDir = QDir(imageDirectoryAbsolutePath()).filePath(QStringLiteral("japan.png"));
+            const QString inDir = QDir(imageDirectoryAbsolutePath()).filePath(QStringLiteral("japan_down.png"));
             const QString cfg2 = QDir(dir).filePath(QStringLiteral("gui-config2.json"));
             ktype::Options portable = session;
             portable.image = inDir;
             check(writeSessionToConfig(cfg2, portable, QStringLiteral("GG"), QString(), nullptr),
                   "session written with absolute image", cfg2);
             QJsonObject written = readConfigRoot(cfg2).value(QStringLiteral("session")).toObject();
-            check(written.value(QStringLiteral("image")).toString() == QStringLiteral("japan.png"),
+            check(written.value(QStringLiteral("image")).toString() == QStringLiteral("japan_down.png"),
                   "session stores the bare name for an image inside images/",
                   written.value(QStringLiteral("image")).toString());
 
             // 老会话：:/pictures/x.png、旧目录写法、搬过家的绝对路径，都应归一化成裸名
             const QString movedDir = QDir(QDir::tempPath()).filePath(QStringLiteral("ktype_gone"));
-            const QStringList legacy{QStringLiteral(":/pictures/japan.png"), QStringLiteral("pictures/japan.png"),
-                                     QDir(movedDir).filePath(QStringLiteral("japan.png"))};
+            const QStringList legacy{QStringLiteral(":/pictures/japan_down.png"), QStringLiteral("pictures/japan_down.png"),
+                                     QDir(movedDir).filePath(QStringLiteral("japan_down.png"))};
             for (const QString& old : legacy) {
                 QJsonObject root;
                 root.insert(QStringLiteral("version"), 1);
@@ -544,7 +544,7 @@ int MainWindow::selfTestUi()
                 root.insert(QStringLiteral("session"), sessionObj);
                 ktype::Options back;
                 check(writeConfigRoot(cfg2, root, nullptr) && readSessionFromConfig(cfg2, &back, nullptr, nullptr, nullptr)
-                          && back.image == QStringLiteral("japan.png"),
+                          && back.image == QStringLiteral("japan_down.png"),
                       "legacy image path normalised", QStringLiteral("%1 -> %2").arg(old, back.image));
             }
             // 真找不到的路径原样留着（由 restoreSession 决定退回通用图）
@@ -571,7 +571,7 @@ int MainWindow::selfTestUi()
         const QString cfg = QDir(dir).filePath(QStringLiteral("gui-config.json"));
 
         // 先有会话，再写 layout：写栏宽不能把“上次做到哪”冲掉
-        check(writeSessionToConfig(cfg, collect(), QStringLiteral("GG"), QStringLiteral("日本"), nullptr),
+        check(writeSessionToConfig(cfg, collect(), QStringLiteral("GG"), QStringLiteral("日本·下"), nullptr),
               "session written before layout", cfg);
         check(writeLayoutToConfig(cfg, 312, 468, false, true), "layout written", cfg);
         check(readConfigRoot(cfg).contains(QStringLiteral("session")),
@@ -609,18 +609,18 @@ int MainWindow::selfTestUi()
 
         int japan = -1;
         for (int i = 0; i < m_imagePresets.size(); ++i) {
-            if (m_imagePresets.at(i).name == QStringLiteral("日本"))
+            if (m_imagePresets.at(i).name == QStringLiteral("日本·下"))
                 japan = i;
         }
         check(japan >= 0, "japan image preset found", QStringLiteral("%1").arg(japan));
         if (japan >= 0) {
             applyImagePresetIndex(japan);
-            check(collect().image == QStringLiteral("japan.png")
-                      && std::abs(collect().layout.content.w - 0.8860) < 1e-6
+            check(collect().image == QStringLiteral("japan_down.png")
+                      && std::abs(collect().layout.content.w - 0.8925) < 1e-6
                       && !collect().layout.autoContent,
                   "image preset swaps image and box",
                   QStringLiteral("image=%1 w=%2").arg(collect().image).arg(collect().layout.content.w));
-            check(std::abs(m_contentW->value() - 88.60) < 1e-6, "panel shows the preset box",
+            check(std::abs(m_contentW->value() - 89.25) < 1e-6, "panel shows the preset box",
                   QStringLiteral("%1").arg(m_contentW->value()));
         }
 
@@ -682,13 +682,13 @@ int MainWindow::selfTestUi()
         QDir(dir).removeRecursively();
         const QString path = QDir(dir).filePath(QStringLiteral("我的底图.json"));
         QString error;
-        check(saveImagePresetFile(path, QStringLiteral("我的底图"), QStringLiteral("germany.png"),
+        check(saveImagePresetFile(path, QStringLiteral("我的底图"), QStringLiteral("germany_down.png"),
                                   ktype::ContentBox{0.1, 0.2, 0.5, 0.4}, &error),
               "image preset saved", error);
         ImagePreset readBack;
         check(loadImagePresetFile(path, &readBack, &error)
                   && readBack.name == QStringLiteral("我的底图")
-                  && readBack.image == QStringLiteral("germany.png")
+                  && readBack.image == QStringLiteral("germany_down.png")
                   && std::abs(readBack.content.h - 0.4) < 1e-9,
               "image preset read back", error);
         // 风格预设不能冒充图片预设
@@ -711,18 +711,18 @@ int MainWindow::selfTestUi()
         }
 
         ktype::Options session;
-        session.image = QStringLiteral("japan.png");
+        session.image = QStringLiteral("japan_down.png");
         session.layout.content = ktype::ContentBox{0.05, 0.07, 0.8, 0.5};
         session.text.fontSize = 29;
         QString error;
-        writeSessionToConfig(cfg, session, QStringLiteral("恢复底图ABC"), QStringLiteral("日本"), &error);
+        writeSessionToConfig(cfg, session, QStringLiteral("恢复底图ABC"), QStringLiteral("日本·下"), &error);
 
         m_imagePath.clear();
         m_persistSession = true;
         restoreSession();
         m_persistSession = false;
         check(m_text->toPlainText() == QStringLiteral("恢复底图ABC")
-                  && collect().image == QStringLiteral("japan.png")
+                  && collect().image == QStringLiteral("japan_down.png")
                   && std::abs(collect().layout.content.h - 0.5) < 1e-6
                   && collect().text.fontSize == 29,
               "session restores image and box",
@@ -736,6 +736,27 @@ int MainWindow::selfTestUi()
               QStringLiteral("index=%1 name=%2")
                   .arg(m_gallery->currentPreset())
                   .arg(currentImagePresetName()));
+
+        // 会话指着已经删掉的图（单图版预设 german.png 那种）：退回内置通用图，并留一句说明
+        {
+            check(!QImage(findImageFile(QString())).isNull(),
+                  "empty image falls back to a loadable built-in bubble",
+                  findImageFile(QString()));
+            ktype::Options gone;
+            gone.image = QStringLiteral("germany.png");  // 早就删了
+            writeSessionToConfig(cfg, gone, QStringLiteral("缺图ABC"), QString(), &error);
+            m_imagePath.clear();
+            m_lostImageNote.clear();
+            m_persistSession = true;
+            restoreSession();
+            m_persistSession = false;
+            check(collect().image.isEmpty() && !m_lostImageNote.isEmpty()
+                      && m_text->toPlainText() == QStringLiteral("缺图ABC"),
+                  "session with a deleted image falls back to the built-in bubble",
+                  QStringLiteral("image=\"%1\" note=%2")
+                      .arg(collect().image, m_lostImageNote));
+            m_lostImageNote.clear();
+        }
 
         QFile restore(cfg);
         if (hadConfig && restore.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
@@ -754,13 +775,13 @@ int MainWindow::selfTestUi()
         rebuildImageGallery();
         int japan = -1;
         for (int i = 0; i < m_imagePresets.size(); ++i) {
-            if (m_imagePresets.at(i).name == QStringLiteral("日本"))
+            if (m_imagePresets.at(i).name == QStringLiteral("日本·下"))
                 japan = i;
         }
         const bool haveJapan = japan >= 0;
         if (haveJapan)
             applyImagePresetIndex(japan);
-        check(haveJapan && currentImagePresetName() == QStringLiteral("日本")
+        check(haveJapan && currentImagePresetName() == QStringLiteral("日本·下")
                   && !m_imagePresetCustom && m_gallery->count() == m_imagePresets.size(),
               "image preset starts out named, no extra item",
               QStringLiteral("name=%1 rows=%2 items=%3")
@@ -804,10 +825,10 @@ int MainWindow::selfTestUi()
               "box change leaves the option preset alone",
               QStringLiteral("custom=%1 index=%2").arg(m_presetCustom).arg(m_preset->currentIndex()));
 
-        // 再选一次日本 → 名字回来
+        // 再选一次日本·下 → 名字回来
         if (haveJapan) {
             applyImagePresetIndex(japan);
-            check(!m_imagePresetCustom && currentImagePresetName() == QStringLiteral("日本"),
+            check(!m_imagePresetCustom && currentImagePresetName() == QStringLiteral("日本·下"),
                   "re-applying the image preset restores its name",
                   currentImagePresetName());
         }
@@ -821,7 +842,7 @@ int MainWindow::selfTestUi()
               QStringLiteral("index=%1 text=%2")
                   .arg(m_preset->currentIndex())
                   .arg(m_preset->placeholderText()));
-        check(!m_imagePresetCustom && currentImagePresetName() == QStringLiteral("日本"),
+        check(!m_imagePresetCustom && currentImagePresetName() == QStringLiteral("日本·下"),
               "option change leaves the image preset alone", currentImagePresetName());
 
         // 套回“默认” → 名字回来
@@ -838,7 +859,7 @@ int MainWindow::selfTestUi()
         QDir().mkpath(srcDir);
         const QString src = QDir(srcDir).filePath(QStringLiteral("导入测试.json"));
         QString error;
-        check(saveImagePresetFile(src, QStringLiteral("导入测试"), QStringLiteral("germany.png"),
+        check(saveImagePresetFile(src, QStringLiteral("导入测试"), QStringLiteral("germany_down.png"),
                                   ktype::ContentBox{0.12, 0.22, 0.5, 0.33}, &error),
               "import source written", error);
 
@@ -848,7 +869,7 @@ int MainWindow::selfTestUi()
               "image preset imported and copied", error.isEmpty() ? target : error);
         const ktype::Options after = collect();
         check(currentImagePresetName() == QStringLiteral("导入测试") && !m_imagePresetCustom
-                  && after.image == QStringLiteral("germany.png")
+                  && after.image == QStringLiteral("germany_down.png")
                   && std::abs(after.layout.content.w - 0.5) < 1e-6,
               "import applies the imported preset",
               QStringLiteral("name=%1 image=%2 w=%3")
@@ -859,7 +880,7 @@ int MainWindow::selfTestUi()
         // png 要落在 images/ 里（换台机器也能用）
         const QString srcPng = QDir(srcDir).filePath(QStringLiteral("copytest.png"));
         QFile::remove(srcPng);
-        const bool pngCopied = QFile::copy(QDir(imageDirectoryPath()).filePath(QStringLiteral("germany.png")),
+        const bool pngCopied = QFile::copy(QDir(imageDirectoryPath()).filePath(QStringLiteral("germany_down.png")),
                                            srcPng);
         const QString pairJson = QDir(srcDir).filePath(QStringLiteral("带图测试.json"));
         check(pngCopied
@@ -933,7 +954,7 @@ int MainWindow::selfTestUi()
             QFile file(imageFile);
             if (file.open(QIODevice::WriteOnly)) {
                 file.write("{\"kind\":\"ktype-emoji-image-preset\",\"version\":1,\"name\":\"临时图\","
-                           "\"image\":\"generic.png\",\"content\":{\"x\":0.1,\"y\":0.1,\"w\":0.5,\"h\":0.5}}");
+                           "\"image\":\"germany_down.png\",\"content\":{\"x\":0.1,\"y\":0.1,\"w\":0.5,\"h\":0.5}}");
                 file.close();
             }
         }
@@ -941,6 +962,29 @@ int MainWindow::selfTestUi()
         check(m_gallery->count() == imageBefore + 1,
               "the gallery refresh button rescans the folder",
               QStringLiteral("count %1 -> %2").arg(imageBefore).arg(m_gallery->count()));
+
+        // json 在、图没了（只删了 png）：整条跳过，别在画廊里留个点开就报错的空壳
+        {
+            const QString orphanJson =
+                QDir(imageDirectoryPath()).filePath(QStringLiteral("uitest_orphan.json"));
+            QFile file(orphanJson);
+            if (file.open(QIODevice::WriteOnly)) {
+                file.write("{\"kind\":\"ktype-emoji-image-preset\",\"version\":1,\"name\":\"孤儿\","
+                           "\"image\":\"nope_missing.png\",\"content\":{\"x\":0.1,\"y\":0.1,\"w\":0.5,\"h\":0.5}}");
+                file.close();
+            }
+            m_galleryRefresh->click();
+            bool orphanSeen = false;
+            for (const ImagePreset& preset : m_imagePresets)
+                orphanSeen = orphanSeen || preset.name == QStringLiteral("孤儿");
+            check(!orphanSeen && m_gallery->count() == imageBefore + 1,
+                  "json whose png is gone is skipped",
+                  QStringLiteral("seen=%1 count=%2 expect=%3")
+                      .arg(orphanSeen)
+                      .arg(m_gallery->count())
+                      .arg(imageBefore + 1));
+            QFile::remove(orphanJson);
+        }
 
         // 搜索只做显隐：命中 1 项、其余隐藏；清空后全回来，项数一项不差
         m_imageSearch->setText(QStringLiteral("临时图"));
@@ -1379,7 +1423,7 @@ int MainWindow::selfTestUi()
         // 24) 排版区可视化编辑：按钮进出、拖动只改值不生成、Enter 确认 / Esc 取消
         {
             // 从一个合法起点开始：前面的用例可能把百分比框改成越界的组合、把底图换成临时路径
-            m_imagePath = QString();  // images/generic.png，发布包里肯定带着
+            m_imagePath = QString();  // 空底图 = 内置通用图（generic.png，没有则 generic_down.png）
             applyContentFromImage(m_imagePath);
             updateImageInfo();
             m_dirty = true;
@@ -1730,7 +1774,7 @@ int MainWindow::selfTestUi()
             }
 
             // 拖一张 png 进预览区 = 点“…”选图：换底图 + 标签转自定义
-            const QString germany = imageDirectoryAbsolutePath() + QStringLiteral("/germany.png");
+            const QString germany = imageDirectoryAbsolutePath() + QStringLiteral("/germany_down.png");
             if (QFileInfo::exists(germany)) {
                 const QString imageBefore = m_imagePath;
                 QMimeData bad;
@@ -1740,7 +1784,7 @@ int MainWindow::selfTestUi()
                 mime.setUrls({QUrl::fromLocalFile(germany)});
                 check(m_preview->handleDropMime(&mime), "the dropped png is recognized", germany);
                 QCoreApplication::processEvents();
-                check(QFileInfo(m_imagePath).fileName() == QStringLiteral("germany.png") && m_imagePresetCustom,
+                check(QFileInfo(m_imagePath).fileName() == QStringLiteral("germany_down.png") && m_imagePresetCustom,
                       "dropping a png swaps the base image",
                       QStringLiteral("path=%1 custom=%2 edit=%3").arg(m_imagePath).arg(m_imagePresetCustom).arg(m_editMode));
                 // 注：合成的 QDropEvent 到不了控件（QApplication 只放行真实拖放会话），
@@ -1751,7 +1795,7 @@ int MainWindow::selfTestUi()
                 refreshPresetLabels();
                 updateImageInfo();
             } else {
-                printf("  skip: images/germany.png not found for the drop test\n");
+                printf("  skip: images/germany_down.png not found for the drop test\n");
             }
             m_dirty = false;
         }
